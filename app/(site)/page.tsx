@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -20,6 +21,16 @@ import { getBranches } from "@/lib/data/branches";
 import { getHomeCatalogLaptops } from "@/lib/data/laptops";
 import { getStoreProducts } from "@/lib/data/store-products";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
+
+export const metadata: Metadata = {
+  title:
+    "NCworld (Nice Computer World) Gajraula — Laptops, Desktops & LED TVs",
+  description:
+    "Visit NCworld (NC World / Nice Computer World) at Gajraula Chopla, District Moradabad, UP. Browse laptops, desktop computers, LED TVs and monitors, hold in store for 24 hours, and test before you buy.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export const dynamic = "force-dynamic";
 

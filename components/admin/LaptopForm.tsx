@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Check, Eye, Send } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Eye, Send, Star, Trash2, Upload } from "lucide-react";
 import {
   Badge,
   Button,
@@ -18,18 +18,37 @@ import {
 } from "@/components/ui";
 import {
   createLaptopAction,
+  registerPhotoAction,
+  setLaptopPublishedAction,
+  setMainPhotoAction,
   updateLaptopAction,
 } from "@/app/admin/laptop-actions";
-import { generateLaptopSlug } from "@/lib/admin/laptop-validation";
+import {
+  isSupportedImageFile,
+  resizeImageToWebP,
+} from "@/lib/admin/image-resize";
+import {
+  MAX_PHOTOS_PER_LAPTOP,
+  generateLaptopSlug,
+} from "@/lib/admin/laptop-validation";
 import { extractGenerationFromExtraSpecs } from "@/lib/catalog/spec-utils";
 import type {
   AdminPhotoItem,
   AdminStockRow,
   AdminUnitRow,
 } from "@/lib/data/admin-laptops";
+import { cn } from "@/lib/cn";
+import { createClient } from "@/lib/supabase/client";
 import type { Laptop } from "@/types/database";
 import { PhotoManager } from "./PhotoManager";
 import { StockManager } from "./StockManager";
+
+interface QueuedCreatePhoto {
+  localId: string;
+  file: File;
+  previewUrl: string;
+  isMain: boolean;
+}
 
 export interface LaptopFormProps {
   mode: "create" | "edit";
@@ -86,6 +105,12 @@ export function LaptopForm({
     initialLaptop?.is_published ?? false
   );
   const [photoCount, setPhotoCount] = React.useState(initialPhotos.length);
+  const [queuedPhotos, setQueuedPhotos] = React.useState<QueuedCreatePhoto[]>([]);
+  const [queuedDragOver, setQueuedDragOver] = React.useState(false);
+  const [uploadProgressText, setUploadProgressText] = React.useState<string | null>(
+    null
+  );
+  const queuedInputRef = React.useRef<HTMLInputElement>(null);
   const [dirty, setDirty] = React.useState(false);
   const [savingMode, setSavingMode] = React.useState<"draft" | "publish" | null>(
     null
@@ -105,6 +130,84 @@ export function LaptopForm({
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
+
+  // Clean up object URLs for queued photos on unmount
+  const queuedRef = React.useRef(queuedPhotos);
+  React.useEffect(() => {
+    queuedRef.current = queuedPhotos;
+  }, [queuedPhotos]);
+  React.useEffect(() => {
+    return () => {
+      for (const item of queuedRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, []);
+
+  const handleQueueFiles = (fileList: FileList | File[]) => {
+    const incoming = Array.from(fileList);
+    if (incoming.length === 0) return;
+
+    const remaining = MAX_PHOTOS_PER_LAPTOP - queuedPhotos.length;
+    if (remaining <= 0) {
+      toast({
+        variant: "error",
+        title: "Photo limit reached",
+        description: `Maximum ${MAX_PHOTOS_PER_LAPTOP} photos allowed per laptop.`,
+      });
+      return;
+    }
+
+    const added: QueuedCreatePhoto[] = [];
+    for (const file of incoming) {
+      if (!isSupportedImageFile(file)) {
+        toast({
+          variant: "error",
+          title: "Unsupported file type",
+          description: `${file.name} skipped. Use JPG, PNG, or WebP.`,
+        });
+        continue;
+      }
+      if (added.length >= remaining) {
+        toast({
+          variant: "default",
+          title: "Extra photos skipped",
+          description: `Maximum ${MAX_PHOTOS_PER_LAPTOP} photos per laptop.`,
+        });
+        break;
+      }
+      added.push({
+        localId: `qp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        isMain: queuedPhotos.length === 0 && added.length === 0,
+      });
+    }
+
+    if (added.length > 0) {
+      setQueuedPhotos((prev) => [...prev, ...added]);
+      setDirty(true);
+    }
+  };
+
+  const removeQueuedPhoto = (localId: string) => {
+    setQueuedPhotos((prev) => {
+      const target = prev.find((p) => p.localId === localId);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      const next = prev.filter((p) => p.localId !== localId);
+      if (target?.isMain && next[0]) {
+        next[0] = { ...next[0], isMain: true };
+      }
+      return next;
+    });
+    setDirty(true);
+  };
+
+  const setQueuedMain = (localId: string) => {
+    setQueuedPhotos((prev) =>
+      prev.map((p) => ({ ...p, isMain: p.localId === localId }))
+    );
+  };
 
   const markDirty = () => {
     if (!dirty) setDirty(true);
@@ -142,22 +245,73 @@ export function LaptopForm({
     const payload = buildPayload();
 
     if (mode === "create") {
-      const res = await createLaptopAction(payload);
-      setSavingMode(null);
+      if (publishAfterSave && queuedPhotos.length === 0) {
+        setSavingMode(null);
+        setFormError("Add at least one photo before publishing, or save as draft.");
+        return;
+      }
 
+      const res = await createLaptopAction(payload);
       if (!res.ok || !res.data) {
+        setSavingMode(null);
         setFormError(res.error ?? "Could not save laptop details.");
         setFieldErrors(res.fieldErrors ?? {});
         return;
       }
 
+      const newLaptopId = res.data.id;
+      let uploadedCount = 0;
+
+      if (queuedPhotos.length > 0) {
+        const supabase = createClient();
+        for (let i = 0; i < queuedPhotos.length; i++) {
+          const item = queuedPhotos[i];
+          setUploadProgressText(
+            `Uploading photo ${i + 1} of ${queuedPhotos.length}…`
+          );
+          try {
+            const webpBlob = await resizeImageToWebP(item.file);
+            const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
+            const storagePath = `${newLaptopId}/${fileName}`;
+            const { error: uploadError } = await supabase.storage
+              .from("laptop-photos")
+              .upload(storagePath, webpBlob, {
+                contentType: "image/webp",
+                upsert: false,
+              });
+            if (uploadError) continue;
+            const reg = await registerPhotoAction(newLaptopId, storagePath);
+            if (reg.ok && reg.data) {
+              uploadedCount += 1;
+              if (item.isMain && !reg.data.isMain) {
+                await setMainPhotoAction(newLaptopId, reg.data.id);
+              }
+            }
+          } catch {
+            // Continue uploading remaining photos
+          }
+        }
+        setUploadProgressText(null);
+      }
+
+      if (publishAfterSave && uploadedCount > 0) {
+        await setLaptopPublishedAction(newLaptopId, true);
+      }
+
+      setSavingMode(null);
       setDirty(false);
       toast({
         variant: "accent",
-        title: "Details saved",
-        description: "Add at least one photo, then publish to show this laptop online.",
+        title:
+          publishAfterSave && uploadedCount > 0
+            ? "Laptop published"
+            : "Laptop draft saved",
+        description:
+          uploadedCount > 0
+            ? `${uploadedCount} photo(s) uploaded. You can now set branch stock.`
+            : "Add at least one photo, then publish to show this laptop online.",
       });
-      router.push(`/admin/laptops/${res.data.id}`);
+      router.push(`/admin/laptops/${newLaptopId}`);
       return;
     }
 
@@ -225,17 +379,31 @@ export function LaptopForm({
           ) : null}
 
           {mode === "create" ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              loading={savingMode === "draft"}
-              disabled={isBusy}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={() => void handleSave(false)}
-            >
-              Continue to photos
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={savingMode === "draft"}
+                loadingText={uploadProgressText ?? "Saving…"}
+                disabled={isBusy}
+                onClick={() => void handleSave(false)}
+              >
+                Save draft
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                loading={savingMode === "publish"}
+                loadingText={uploadProgressText ?? "Publishing…"}
+                disabled={isBusy}
+                leftIcon={<Send className="h-4 w-4" />}
+                onClick={() => void handleSave(true)}
+              >
+                {queuedPhotos.length > 0 ? "Save & Publish" : "Continue to photos"}
+              </Button>
+            </>
           ) : (
             <Button
               type="button"
@@ -540,16 +708,20 @@ export function LaptopForm({
         <CardHeader className="p-6 pb-0">
           <div className="flex items-center justify-between gap-2">
             <CardTitle>Photos</CardTitle>
-            {mode === "edit" ? (
-              <Badge variant={photoCount > 0 ? "accent" : "warning"} size="sm">
-                {photoCount} / 8 uploaded
-              </Badge>
-            ) : null}
+            <Badge
+              variant={
+                (mode === "edit" ? photoCount : queuedPhotos.length) > 0
+                  ? "accent"
+                  : "warning"
+              }
+              size="sm"
+            >
+              {mode === "edit" ? photoCount : queuedPhotos.length} / {MAX_PHOTOS_PER_LAPTOP}
+            </Badge>
           </div>
           <CardDescription>
-            {mode === "create"
-              ? "Continue to the next step to upload photos. This laptop stays hidden until you publish it."
-              : "At least one photo is required before publishing."}
+            Add 2 to 3 photos (up to 8). When published, customers can slide
+            through them on the product page.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6">
@@ -560,9 +732,152 @@ export function LaptopForm({
               onPhotosCountChange={setPhotoCount}
             />
           ) : (
-            <p className="text-sm text-muted">
-              Select <strong>Continue to photos</strong> above to add photos and stock. The laptop stays hidden until published.
-            </p>
+            <div className="flex flex-col gap-4">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (queuedPhotos.length < MAX_PHOTOS_PER_LAPTOP) {
+                    setQueuedDragOver(true);
+                  }
+                }}
+                onDragLeave={() => setQueuedDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setQueuedDragOver(false);
+                  if (e.dataTransfer.files) {
+                    handleQueueFiles(e.dataTransfer.files);
+                  }
+                }}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-3 rounded-[var(--radius-card)] border border-dashed px-4 py-7 text-center transition-colors",
+                  queuedDragOver
+                    ? "border-ink bg-[#F4F4F5]"
+                    : "border-line bg-[#FAFAFA] hover:border-ink/40"
+                )}
+              >
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-line bg-white text-ink">
+                  <Upload className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-ink">
+                    Select 2–3 laptop photos (front, keyboard, side)
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    JPG, PNG, or WebP. Converted to WebP automatically on save.
+                  </p>
+                </div>
+                <input
+                  ref={queuedInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={isBusy || queuedPhotos.length >= MAX_PHOTOS_PER_LAPTOP}
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      handleQueueFiles(e.target.files);
+                      e.target.value = "";
+                    }
+                  }}
+                  className="sr-only"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isBusy || queuedPhotos.length >= MAX_PHOTOS_PER_LAPTOP}
+                  onClick={() => queuedInputRef.current?.click()}
+                >
+                  Choose photos
+                </Button>
+              </div>
+
+              {queuedPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {queuedPhotos.map((item, idx) => (
+                    <div
+                      key={item.localId}
+                      className={cn(
+                        "overflow-hidden rounded-[var(--radius-card)] border bg-white",
+                        item.isMain ? "border-ink" : "border-line"
+                      )}
+                    >
+                      <div className="relative aspect-[4/3] w-full bg-[#FAFAFA]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.previewUrl}
+                          alt={`Selected photo ${idx + 1}`}
+                          className="h-full w-full object-cover"
+                        />
+                        {item.isMain ? (
+                          <Badge
+                            variant="accent"
+                            size="sm"
+                            className="absolute top-2 left-2"
+                          >
+                            Main
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <div className="flex items-center justify-between gap-1 border-t border-line p-2">
+                        {!item.isMain ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2 text-xs"
+                            onClick={() => setQueuedMain(item.localId)}
+                          >
+                            <Star className="mr-1 h-3.5 w-3.5" />
+                            Main
+                          </Button>
+                        ) : (
+                          <span className="px-2 text-[11px] font-medium text-muted">
+                            Cover photo
+                          </span>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted hover:text-[#991B1B]"
+                          aria-label="Remove photo"
+                          onClick={() => removeQueuedPhoto(item.localId)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  loading={savingMode === "draft"}
+                  loadingText={uploadProgressText ?? "Saving…"}
+                  disabled={isBusy}
+                  onClick={() => void handleSave(false)}
+                >
+                  Save draft
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  loading={savingMode === "publish"}
+                  loadingText={uploadProgressText ?? "Publishing…"}
+                  disabled={isBusy}
+                  leftIcon={<Send className="h-4 w-4" />}
+                  rightIcon={queuedPhotos.length === 0 ? <ArrowRight className="h-4 w-4" /> : undefined}
+                  onClick={() => void handleSave(queuedPhotos.length > 0)}
+                >
+                  {queuedPhotos.length > 0 ? "Save & Publish" : "Continue to photos"}
+                </Button>
+              </div>
+            </div>
           )}
           {mode === "edit" && initialLaptop ? (
             <div className="mt-5 flex justify-end">

@@ -4,8 +4,12 @@ import { STORE_PRODUCT_CATEGORIES, storeProductCategorySchema } from "@/lib/cata
 import { getStoreProducts } from "@/lib/data/store-products";
 
 export const metadata: Metadata = {
-  title: "LED TVs & Monitors",
-  description: "Browse LED televisions and monitors available at NCworld. Ask the store for product details.",
+  title: "LED TVs & Monitors in Gajraula",
+  description:
+    "Browse LED televisions and monitors available at NCworld (Nice Computer World) Gajraula. Ask the store for product details.",
+  alternates: {
+    canonical: "/led",
+  },
 };
 export const dynamic = "force-dynamic";
 

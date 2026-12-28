@@ -3,8 +3,12 @@ import { StoreProductListing } from "@/components/site/StoreProductListing";
 import { getStoreProducts } from "@/lib/data/store-products";
 
 export const metadata: Metadata = {
-  title: "Desktop Computers",
-  description: "Browse desktop computers available at NCworld. Ask the store for details or availability.",
+  title: "Desktop Computers in Gajraula",
+  description:
+    "Browse desktop computers available at NCworld (Nice Computer World) Gajraula. Ask the store for details or in-store availability.",
+  alternates: {
+    canonical: "/computers",
+  },
 };
 export const dynamic = "force-dynamic";
 

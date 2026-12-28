@@ -6,9 +6,12 @@ import { getBranches } from "@/lib/data/branches";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
-  title: "Visit Store",
+  title: "Visit NCworld (Nice Computer World) Gajraula",
   description:
-    "Find our store address, timings, map link, phone number, and send a general enquiry before visiting.",
+    "Find NCworld (NC World / Nice Computer World) Gajraula Chopla store address, timings, Google Maps link, phone number, and send an enquiry before visiting.",
+  alternates: {
+    canonical: "/visit",
+  },
 };
 
 export const dynamic = "force-dynamic";

@@ -4,9 +4,12 @@ import { parseCatalogParams } from "@/lib/catalog/params";
 import { getCatalogData } from "@/lib/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Laptops",
+  title: "Laptops in Gajraula",
   description:
-    "Browse in-store laptops by brand, use, processor, RAM, storage, screen size, and availability.",
+    "Browse in-store laptops at NCworld (Nice Computer World) Gajraula by brand, use, processor, RAM, storage, screen size, and availability.",
+  alternates: {
+    canonical: "/laptops",
+  },
 };
 
 export const dynamic = "force-dynamic";

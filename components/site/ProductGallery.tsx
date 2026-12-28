@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -24,8 +25,10 @@ const emptySubscribe = () => () => {};
 
 export function ProductGallery({ photos, altBase }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = React.useState(0);
+  const [direction, setDirection] = React.useState(1);
   const [fullscreen, setFullscreen] = React.useState(false);
   const [zoomed, setZoomed] = React.useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const touchStartX = React.useRef<number | null>(null);
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
@@ -37,14 +40,26 @@ export function ProductGallery({ photos, altBase }: ProductGalleryProps) {
   const safeIndex = count > 0 ? Math.min(activeIndex, count - 1) : 0;
   const current = count > 0 ? photos[safeIndex] : null;
 
+  const goToIndex = React.useCallback(
+    (nextIndex: number) => {
+      if (count <= 1) return;
+      setDirection(nextIndex >= safeIndex ? 1 : -1);
+      setZoomed(false);
+      setActiveIndex(nextIndex);
+    },
+    [count, safeIndex]
+  );
+
   const goPrev = React.useCallback(() => {
     if (count <= 1) return;
+    setDirection(-1);
     setZoomed(false);
     setActiveIndex((prev) => (prev - 1 + count) % count);
   }, [count]);
 
   const goNext = React.useCallback(() => {
     if (count <= 1) return;
+    setDirection(1);
     setZoomed(false);
     setActiveIndex((prev) => (prev + 1) % count);
   }, [count]);
@@ -123,14 +138,39 @@ export function ProductGallery({ photos, altBase }: ProductGalleryProps) {
         aria-label={`${altBase} image gallery, photo ${safeIndex + 1} of ${count}`}
         className="group relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-card)] border border-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <Image
-          src={current.url}
-          alt={`${altBase} — photo ${safeIndex + 1}`}
-          fill
-          priority={safeIndex === 0}
-          sizes="(max-width: 1023px) 100vw, 55vw"
-          className="object-contain p-5 sm:p-8"
-        />
+        <AnimatePresence initial={false} mode="popLayout" custom={direction}>
+          <motion.div
+            key={current.id}
+            custom={direction}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, x: direction > 0 ? 32 : -32 }
+            }
+            animate={
+              prefersReducedMotion ? { opacity: 1 } : { opacity: 1, x: 0 }
+            }
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, x: direction > 0 ? -32 : 32 }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.22,
+              ease: "easeOut",
+            }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={current.url}
+              alt={`${altBase} — photo ${safeIndex + 1}`}
+              fill
+              priority={safeIndex === 0}
+              sizes="(max-width: 1023px) 100vw, 55vw"
+              className="object-contain p-5 sm:p-8"
+            />
+          </motion.div>
+        </AnimatePresence>
 
         {/* Fullscreen trigger */}
         <button
@@ -171,41 +211,63 @@ export function ProductGallery({ photos, altBase }: ProductGalleryProps) {
         ) : null}
       </div>
 
-      {/* Thumbnails */}
+      {/* Slide dots + Thumbnails */}
       {count > 1 ? (
-        <div
-          className="flex gap-2.5 overflow-x-auto pb-1"
-          role="tablist"
-          aria-label="Product thumbnails"
-        >
-          {photos.map((photo, index) => {
-            const active = index === safeIndex;
-            return (
-              <button
-                key={photo.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`View photo ${index + 1}`}
-                onClick={() => setActiveIndex(index)}
-                className={cn(
-                  "relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] border bg-white transition-colors",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  active
-                    ? "border-accent ring-2 ring-accent/25"
-                    : "border-line hover:border-ink/40"
-                )}
-              >
-                <Image
-                  src={photo.url}
-                  alt=""
-                  fill
-                  sizes="80px"
-                  className="object-cover"
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-center gap-1.5">
+            {photos.map((photo, index) => {
+              const active = index === safeIndex;
+              return (
+                <button
+                  key={`dot-${photo.id}`}
+                  type="button"
+                  onClick={() => goToIndex(index)}
+                  aria-label={`Slide to photo ${index + 1}`}
+                  aria-current={active ? "true" : undefined}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                    active ? "w-5 bg-ink" : "w-2 bg-line hover:bg-muted/60"
+                  )}
                 />
-              </button>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          <div
+            className="flex gap-2.5 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Product thumbnails"
+          >
+            {photos.map((photo, index) => {
+              const active = index === safeIndex;
+              return (
+                <button
+                  key={photo.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={`View photo ${index + 1}`}
+                  onMouseEnter={() => goToIndex(index)}
+                  onClick={() => goToIndex(index)}
+                  className={cn(
+                    "relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] border bg-white transition-colors",
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    active
+                      ? "border-ink ring-2 ring-ink/15"
+                      : "border-line hover:border-ink/40"
+                  )}
+                >
+                  <Image
+                    src={photo.url}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
 

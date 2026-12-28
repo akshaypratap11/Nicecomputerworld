@@ -104,19 +104,9 @@ export default async function AdminDashboardPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {profile.role === "owner" ? (
-            <Link
-              href="/admin/laptops/new"
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add laptop</span>
-            </Link>
-          ) : null}
-
           <Link
             href="/admin/leads"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             <span>Open leads</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

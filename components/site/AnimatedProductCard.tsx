@@ -82,15 +82,16 @@ export function AnimatedProductCard({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      initial={{ opacity: 0, y: 18, scale: 0.96 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.12 }}
-      whileHover={{ y: -6 }}
-      whileTap={{ scale: 0.985 }}
+      whileHover={{ y: -7, scale: 1.015 }}
+      whileTap={{ scale: 0.98 }}
       transition={{
-        duration: 0.42,
+        duration: 0.4,
         ease: [0.22, 1, 0.36, 1],
-        y: { type: "spring", stiffness: 360, damping: 24 },
+        y: { type: "spring", stiffness: 380, damping: 24 },
+        scale: { type: "spring", stiffness: 380, damping: 24 },
       }}
       style={{
         rotateX,

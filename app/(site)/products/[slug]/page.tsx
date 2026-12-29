@@ -48,7 +48,7 @@ export default async function StoreProductPage({ params }: { params: Promise<{ s
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7"><ProductGallery photos={galleryPhotos} altBase={name} /></div>
           <section className="flex flex-col gap-5 lg:col-span-5" aria-labelledby="product-title">
-            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold tracking-wider text-muted uppercase">{STORE_PRODUCT_CATEGORY_LABELS[product.category]} · {product.brand}</p><Badge variant={STATUS_VARIANT[product.availability]} size="sm" dot>{product.availability === "in_stock" ? "In stock" : product.availability === "out_of_stock" ? "Out of stock" : "Coming soon"}</Badge></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold tracking-wider text-muted uppercase">{STORE_PRODUCT_CATEGORY_LABELS[product.category]} · {product.brand}</p><Badge variant={STATUS_VARIANT[product.availability]} size="sm" dot>{product.isComingSoon ? "Coming soon" : "Available in store"}</Badge></div>
             <h1 id="product-title" className="font-display text-3xl font-bold tracking-tight text-ink">{product.model}</h1>
             <p className="rounded-[var(--radius-control)] border border-line bg-white px-4 py-3 text-sm font-medium text-ink">See it in person at our store. No online prices or checkout.</p>
 
@@ -59,18 +59,16 @@ export default async function StoreProductPage({ params }: { params: Promise<{ s
             ) : null}
 
             {product.warranty ? <p className="flex items-center gap-2 text-sm text-muted"><ShieldCheck className="h-4 w-4" aria-hidden="true" />Warranty: {product.warranty}</p> : null}
-            {branchAvailability.length ? <div className="rounded-[var(--radius-card)] border border-line bg-white p-4"><h2 className="text-xs font-semibold tracking-wider text-ink uppercase">Availability by branch</h2><ul className="mt-2 divide-y divide-line">{branchAvailability.map((branch) => <li key={branch.id} className="flex items-start justify-between gap-3 py-3"><span className="min-w-0"><span className="block text-sm font-medium text-ink">{branch.name}</span><span className="mt-0.5 block text-xs text-muted">{branch.address}</span></span><Badge variant={branch.inStock ? "accent" : "danger"} size="sm" dot>{branch.inStock ? "In stock" : "Out of stock"}</Badge></li>)}</ul></div> : null}
-
             <ProductActions
               laptopId={product.id}
               laptopName={name}
               isComingSoon={product.isComingSoon}
-              isOutOfStock={product.availability === "out_of_stock"}
+              isOutOfStock={false}
               branches={branchAvailability.map((branch) => ({
                 branchId: branch.id,
                 branchName: branch.name,
                 address: branch.address,
-                inStock: branch.inStock,
+                inStock: true,
               }))}
               whatsAppUrl={whatsApp}
             />

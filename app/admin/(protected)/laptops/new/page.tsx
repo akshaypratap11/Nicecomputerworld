@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { LaptopForm } from "@/components/admin/LaptopForm";
 import { requireAdminPermission } from "@/lib/auth/guards";
-import { getBranches } from "@/lib/data/branches";
 
 export const metadata: Metadata = {
   title: "Add Laptop",
@@ -13,13 +12,6 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminNewLaptopPage() {
   await requireAdminPermission("laptops");
-  const { branches } = await getBranches();
-
-  const initialStock = branches.map((b) => ({
-    branchId: b.id,
-    branchName: b.name,
-    quantity: 1,
-  }));
 
   return (
     <div className="flex flex-col gap-5">
@@ -31,7 +23,7 @@ export default async function AdminNewLaptopPage() {
         <span>Back to laptops</span>
       </Link>
 
-      <LaptopForm mode="create" initialStock={initialStock} />
+      <LaptopForm mode="create" />
     </div>
   );
 }

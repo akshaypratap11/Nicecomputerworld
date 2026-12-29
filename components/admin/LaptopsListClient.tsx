@@ -21,10 +21,7 @@ import {
   duplicateLaptopAction,
   setLaptopPublishedAction,
 } from "@/app/admin/laptop-actions";
-import {
-  LOW_STOCK_THRESHOLD,
-  type AdminListParams,
-} from "@/lib/admin/laptop-validation";
+import { type AdminListParams } from "@/lib/admin/laptop-validation";
 import type { AdminLaptopListItem } from "@/lib/data/admin-laptops";
 import { cn } from "@/lib/cn";
 
@@ -179,18 +176,6 @@ export function LaptopsListClient({
             ]}
           />
         </div>
-
-        <label className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-line bg-bg px-3 text-sm text-ink">
-          <input
-            type="checkbox"
-            checked={params.lowStock}
-            onChange={(e) =>
-              navigate({ ...params, lowStock: e.target.checked, page: 1 })
-            }
-            className="h-4 w-4 rounded border-line accent-[#0F5C4D]"
-          />
-          <span>Low stock (≤{LOW_STOCK_THRESHOLD})</span>
-        </label>
       </div>
 
       {error ? (
@@ -215,7 +200,6 @@ export function LaptopsListClient({
             <thead className="border-b border-line bg-[#F6F5F1] text-xs font-semibold text-muted uppercase">
               <tr>
                 <th className="px-4 py-3">Laptop</th>
-                <th className="px-4 py-3">Stock</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -223,7 +207,6 @@ export function LaptopsListClient({
             <tbody className="divide-y divide-line">
               {items.map((item) => {
                 const isBusy = busyId === item.id;
-                const isLow = item.totalStock <= LOW_STOCK_THRESHOLD;
                 return (
                   <tr
                     key={item.id}
@@ -255,21 +238,6 @@ export function LaptopsListClient({
                           </p>
                         </div>
                       </div>
-                    </td>
-
-                    <td className="px-4 py-3">
-                      <Badge
-                        variant={
-                          item.totalStock === 0
-                            ? "danger"
-                            : isLow
-                              ? "warning"
-                              : "neutral"
-                        }
-                        size="sm"
-                      >
-                        {item.totalStock} in store
-                      </Badge>
                     </td>
 
                     <td className="px-4 py-3">

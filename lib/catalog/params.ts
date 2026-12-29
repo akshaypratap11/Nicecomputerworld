@@ -20,8 +20,8 @@ export const AVAILABILITY_VALUES = [
 export type AvailabilityFilter = (typeof AVAILABILITY_VALUES)[number];
 
 export const AVAILABILITY_LABELS: Record<AvailabilityFilter, string> = {
-  in_stock: "In stock",
-  out_of_stock: "Out of stock",
+  in_stock: "Available in store",
+  out_of_stock: "Available in store",
   coming_soon: "Coming soon",
 };
 

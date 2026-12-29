@@ -69,11 +69,6 @@ export default async function AdminDashboardPage({
       value: summary.activeHoldsCount,
       href: "/admin/leads?tab=hold",
     },
-    {
-      label: "Low stock laptops",
-      value: summary.lowStockCount,
-      href: profile.role === "owner" ? "/admin/laptops?lowStock=1" : "/admin/stock",
-    },
   ];
 
   return (
@@ -170,8 +165,8 @@ export default async function AdminDashboardPage({
         </div>
       ) : null}
 
-      {/* 4 Real count cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* 3 Real count cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {metrics.map((m) => (
           <Link key={m.label} href={m.href} className="group">
             <Card interactive className="h-full p-5">

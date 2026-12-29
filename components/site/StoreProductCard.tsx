@@ -23,28 +23,24 @@ export function StoreProductCard({ product }: { product: StoreProduct }) {
   const message = getWhatsAppUrl(`Hi, I would like to ask about the ${name}. Link: ${productUrl}`);
   const mainPhoto = product.photos[0];
   const secondPhoto = product.photos[1];
-  const specs = Object.entries(product.extraSpecs).slice(0, 3);
 
   return (
     <AnimatedProductCard>
       <div className="relative aspect-[4/3] overflow-hidden bg-[#F5F7FF]">
         {mainPhoto ? (
           <>
-            <Image src={mainPhoto.url} alt={`${name} product photo`} fill sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw" className="object-contain p-4 transition-transform duration-500 group-hover/card:scale-[1.035] sm:p-5" />
-            {secondPhoto ? <Image src={secondPhoto.url} alt="" fill sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw" className="pointer-events-none object-contain p-4 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-within/card:opacity-100 sm:p-5" /> : null}
+            <Image src={mainPhoto.url} alt={`${name} product photo`} fill sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw" className="object-contain p-1 transition-transform duration-500 ease-out group-hover/card:scale-[1.045] sm:p-1.5" />
+            {secondPhoto ? <Image src={secondPhoto.url} alt="" fill sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw" className="pointer-events-none object-contain p-1 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-within/card:opacity-100 sm:p-1.5" /> : null}
           </>
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-muted"><ImageIcon className="h-8 w-8" aria-hidden="true" /><span className="text-xs">Photo coming soon</span></div>
         )}
-        <span className="absolute left-3 top-3 rounded-full border border-[#E2E6F5] bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-[#2948FF] shadow-[var(--shadow-soft)]">{STORE_PRODUCT_CATEGORY_LABELS[product.category]}</span>
+        <span className="absolute left-2.5 top-2.5 rounded-full border border-[#E2E6F5] bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#2948FF] shadow-[var(--shadow-soft)]">{STORE_PRODUCT_CATEGORY_LABELS[product.category]}</span>
       </div>
-      <div className="flex flex-1 flex-col bg-white px-4 py-4 sm:px-5 sm:py-5">
+      <div className="flex flex-1 flex-col bg-white px-4 py-3.5 sm:px-4 sm:py-4">
         <p className="text-[10px] font-bold tracking-[0.16em] text-muted uppercase">{product.brand}</p>
-        <h2 className="mt-1.5 line-clamp-2 min-h-11 font-display text-[15px] font-bold leading-snug tracking-tight text-ink sm:text-base">{product.model}</h2>
-        <p className="mt-2 line-clamp-1 min-h-4 text-[11px] text-muted sm:text-xs" title={specs.map(([key, value]) => `${key}: ${value}`).join(" · ")}>
-          {specs.length ? specs.map(([key, value]) => `${key}: ${value}`).join(" · ") : "Product details available"}
-        </p>
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1F3F9] pt-3.5">
+        <h2 className="mt-1 line-clamp-2 min-h-11 font-display text-[15px] font-bold leading-snug tracking-tight text-ink sm:text-base">{product.model}</h2>
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1F3F9] pt-3">
           <Badge variant={BADGE_VARIANTS[product.availability]} size="sm" dot>{AVAILABILITY_LABELS[product.availability]}</Badge>
           <a href={message} target="_blank" rel="noopener noreferrer" aria-label={`Ask about ${name} on WhatsApp`} className="relative z-20 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-[0_6px_14px_-4px_rgba(37,211,102,0.55)] transition-transform duration-200 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"><WhatsAppIcon className="h-8 w-8" /></a>
         </div>

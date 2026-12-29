@@ -3,9 +3,7 @@
 import * as React from "react";
 import { formatStorageGb, type CatalogFilterOptions } from "@/lib/catalog/helpers";
 import {
-  AVAILABILITY_LABELS,
   SCREEN_GROUP_LABELS,
-  type AvailabilityFilter,
   type CatalogParams,
   type ScreenGroup,
 } from "@/lib/catalog/params";
@@ -79,8 +77,7 @@ export function CatalogFilters({
     options.storages.length > 0 ||
     options.storageTypes.length > 0 ||
     options.screens.length > 0 ||
-    options.graphics.length > 0 ||
-    options.availabilities.length > 0;
+    options.graphics.length > 0;
 
   if (!hasAnyOptions) {
     return (
@@ -94,19 +91,6 @@ export function CatalogFilters({
 
   return (
     <div className="flex flex-col">
-      {options.availabilities.length > 0 ? (
-        <FilterGroup title="Availability">
-          {options.availabilities.map((val: AvailabilityFilter) => (
-            <FilterCheckbox
-              key={val}
-              label={AVAILABILITY_LABELS[val]}
-              checked={params.availability.includes(val)}
-              onChange={() => onToggle("availability", val)}
-            />
-          ))}
-        </FilterGroup>
-      ) : null}
-
       {options.brands.length > 0 ? (
         <FilterGroup title="Brand">
           {options.brands.map((brand) => (

@@ -59,7 +59,7 @@ export const siteConfig = {
     { label: "Computers", href: "/computers" },
     { label: "LED TVs & Monitors", href: "/led" },
     { label: "Accessories", href: "/laptops" },
-    { label: "Deals", href: "/laptops?availability=in_stock", showChevron: false },
+    { label: "Deals", href: "/laptops", showChevron: false },
   ] satisfies NavItem[],
   policyLinks: [
     { label: "Hold Policy", href: "/hold-policy" },

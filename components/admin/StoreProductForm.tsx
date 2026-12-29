@@ -9,7 +9,6 @@ import { STORE_PRODUCT_CATEGORY_LABELS, type StoreProductCategory } from "@/lib/
 import type { AdminPhotoItem, AdminStockRow, AdminUnitRow } from "@/lib/data/admin-laptops";
 import type { AdminStoreProduct } from "@/lib/data/admin-store-products";
 import { PhotoManager } from "./PhotoManager";
-import { StockManager } from "./StockManager";
 import { createStoreProductAction, updateStoreProductAction } from "@/app/admin/store-product-actions";
 
 export function StoreProductForm({
@@ -17,8 +16,6 @@ export function StoreProductForm({
   category,
   product,
   initialPhotos = [],
-  initialStock = [],
-  initialUnits = [],
 }: {
   mode: "create" | "edit";
   category: StoreProductCategory;
@@ -143,11 +140,6 @@ export function StoreProductForm({
             </div>
           ) : null}
         </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="p-6 pb-0"><CardTitle>Stock &amp; serial numbers</CardTitle><CardDescription>Manage branch quantities and optional serial tracking.</CardDescription></CardHeader>
-        <CardContent className="p-6">{mode === "edit" && product ? <StockManager laptopId={product.id} initialStock={initialStock} initialUnits={initialUnits} /> : <p className="text-sm text-muted">Branch stock controls are available after continuing to the photos step.</p>}</CardContent>
       </Card>
 
       <Link href="/admin/products" className={buttonVariants({ variant: "outline", size: "sm", className: "w-fit" })}>Back to products</Link>

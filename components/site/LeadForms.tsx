@@ -316,8 +316,7 @@ export function HoldForm({
   branches,
   onClose,
 }: HoldFormProps) {
-  const defaultBranchId =
-    branches.find((b) => b.inStock)?.id ?? branches[0]?.id ?? "";
+  const defaultBranchId = branches[0]?.id ?? "";
 
   const [state, formAction, isPending] = React.useActionState(
     submitHoldAction,
@@ -388,8 +387,7 @@ export function HoldForm({
         placeholder={branches.length === 0 ? "No branches available" : "Select branch"}
         options={branches.map((branch) => ({
           value: branch.id,
-          label: `${branch.name}${branch.inStock ? " (In stock)" : " (Out of stock)"}`,
-          disabled: !branch.inStock,
+          label: branch.name,
         }))}
       />
 

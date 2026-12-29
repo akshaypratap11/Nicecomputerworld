@@ -22,7 +22,6 @@ import {
   setLaptopPublishedAction,
   setMainPhotoAction,
   updateLaptopAction,
-  updateStockQuantityAction,
 } from "@/app/admin/laptop-actions";
 import {
   isSupportedImageFile,
@@ -42,7 +41,6 @@ import { cn } from "@/lib/cn";
 import { createClient } from "@/lib/supabase/client";
 import type { Laptop } from "@/types/database";
 import { PhotoManager } from "./PhotoManager";
-import { StockManager } from "./StockManager";
 
 interface QueuedCreatePhoto {
   localId: string;
@@ -63,8 +61,6 @@ export function LaptopForm({
   mode,
   initialLaptop,
   initialPhotos = [],
-  initialStock = [],
-  initialUnits = [],
 }: LaptopFormProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -112,9 +108,6 @@ export function LaptopForm({
     null
   );
   const queuedInputRef = React.useRef<HTMLInputElement>(null);
-  const [createStockRows, setCreateStockRows] = React.useState<AdminStockRow[]>(
-    initialStock
-  );
   const [dirty, setDirty] = React.useState(false);
   const [savingMode, setSavingMode] = React.useState<"draft" | "publish" | null>(
     null
@@ -264,20 +257,6 @@ export function LaptopForm({
       }
 
       const newLaptopId = res.data.id;
-
-      // Save branch stock quantities entered during creation
-      if (createStockRows.length > 0) {
-        await Promise.all(
-          createStockRows.map((row) =>
-            updateStockQuantityAction({
-              laptopId: newLaptopId,
-              branchId: row.branchId,
-              quantity: Math.max(0, row.quantity),
-            })
-          )
-        );
-      }
-
       let uploadedCount = 0;
 
       if (queuedPhotos.length > 0) {
@@ -326,7 +305,7 @@ export function LaptopForm({
             : "Laptop draft saved",
         description:
           uploadedCount > 0
-            ? `${uploadedCount} photo(s) uploaded. You can now set branch stock.`
+            ? `${uploadedCount} photo(s) uploaded.`
             : "Add at least one photo, then publish to show this laptop online.",
       });
       router.push(`/admin/laptops/${newLaptopId}`);
@@ -912,70 +891,6 @@ export function LaptopForm({
               </Button>
             </div>
           ) : null}
-        </CardContent>
-      </Card>
-
-      {/* 7. Stock & Serials */}
-      <Card>
-        <CardHeader className="p-6 pb-0">
-          <CardTitle>Stock</CardTitle>
-          <CardDescription>
-            {mode === "create"
-              ? "Set how many units are available per branch (set 0 if out of stock)."
-              : "Manage quantity per branch and track serial numbers."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-6">
-          {mode === "edit" && initialLaptop ? (
-            <StockManager
-              laptopId={initialLaptop.id}
-              initialStock={initialStock}
-              initialUnits={initialUnits}
-            />
-          ) : createStockRows.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              {createStockRows.map((row) => (
-                <div
-                  key={row.branchId}
-                  className="flex flex-col gap-2 rounded-[var(--radius-control)] border border-line bg-[#FAFAFA] p-3.5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <span className="text-sm font-medium text-ink">
-                    {row.branchName}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted">Quantity:</span>
-                    <Input
-                      type="number"
-                      min={0}
-                      step={1}
-                      aria-label={`Quantity at ${row.branchName}`}
-                      containerClassName="w-24"
-                      className="h-10 text-center"
-                      value={String(row.quantity)}
-                      onChange={(e) => {
-                        const nextVal = Math.max(
-                          0,
-                          Number.parseInt(e.target.value || "0", 10) || 0
-                        );
-                        setCreateStockRows((prev) =>
-                          prev.map((item) =>
-                            item.branchId === row.branchId
-                              ? { ...item, quantity: nextVal }
-                              : item
-                          )
-                        );
-                        markDirty();
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted">
-              No branches found. Add a branch in Branches first to set stock.
-            </p>
-          )}
         </CardContent>
       </Card>
     </div>

@@ -38,10 +38,10 @@ export interface CatalogFilterOptions {
 
 export function deriveAvailability(
   isComingSoon: boolean,
-  totalStock: number
+  _totalStock?: number
 ): AvailabilityFilter {
-  if (isComingSoon) return "coming_soon";
-  return totalStock > 0 ? "in_stock" : "out_of_stock";
+  void _totalStock;
+  return isComingSoon ? "coming_soon" : "in_stock";
 }
 
 export function screenInchToGroup(

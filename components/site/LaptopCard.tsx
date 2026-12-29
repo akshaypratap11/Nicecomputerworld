@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Image as ImageIcon } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { buildKeySpecsLine, type CatalogLaptop } from "@/lib/catalog/helpers";
+import type { CatalogLaptop } from "@/lib/catalog/helpers";
 import { AVAILABILITY_LABELS } from "@/lib/catalog/params";
 import { getWhatsAppUrl } from "@/lib/site-config";
 import { AnimatedProductCard } from "./AnimatedProductCard";
@@ -30,8 +30,6 @@ export function LaptopCard({ laptop, siteUrl }: LaptopCardProps) {
     `Hi, I'm interested in the ${laptopName}. Link: ${pageLink}`
   );
 
-  const specs = buildKeySpecsLine(laptop);
-
   return (
     <AnimatedProductCard>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F5F7FF]">
@@ -42,7 +40,7 @@ export function LaptopCard({ laptop, siteUrl }: LaptopCardProps) {
               alt={`${laptopName} product photo`}
               fill
               sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-              className="object-contain p-4 transition-transform duration-500 group-hover/card:scale-[1.035] sm:p-5"
+              className="object-contain p-1 transition-transform duration-500 ease-out group-hover/card:scale-[1.045] sm:p-1.5"
             />
             {laptop.secondPhotoUrl ? (
               <Image
@@ -50,7 +48,7 @@ export function LaptopCard({ laptop, siteUrl }: LaptopCardProps) {
                 alt=""
                 fill
                 sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
-                className="pointer-events-none object-contain p-4 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-within/card:opacity-100 sm:p-5"
+                className="pointer-events-none object-contain p-1 opacity-0 transition-opacity duration-300 group-hover/card:opacity-100 group-focus-within/card:opacity-100 sm:p-1.5"
               />
             ) : null}
           </>
@@ -60,26 +58,20 @@ export function LaptopCard({ laptop, siteUrl }: LaptopCardProps) {
             <span className="text-xs font-medium">Photo coming soon</span>
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full border border-[#E2E6F5] bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-[#2948FF] shadow-[var(--shadow-soft)]">
+        <span className="absolute left-2.5 top-2.5 rounded-full border border-[#E2E6F5] bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#2948FF] shadow-[var(--shadow-soft)]">
           Laptop
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col bg-white px-4 py-4 sm:px-5 sm:py-5">
+      <div className="flex flex-1 flex-col bg-white px-4 py-3.5 sm:px-4 sm:py-4">
         <p className="text-[10px] font-bold tracking-[0.16em] text-muted uppercase sm:text-[11px]">
           {laptop.brand}
         </p>
-        <h2 className="mt-1.5 line-clamp-2 min-h-[2.75rem] font-display text-[15px] font-bold leading-snug tracking-tight text-ink sm:text-base">
+        <h2 className="mt-1 line-clamp-2 min-h-[2.75rem] font-display text-[15px] font-bold leading-snug tracking-tight text-ink sm:text-base">
           {laptop.model}
         </h2>
-        <p
-          className="mt-2 line-clamp-1 min-h-4 text-[11px] leading-4 text-muted sm:text-xs"
-          title={specs}
-        >
-          {specs}
-        </p>
 
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#F1F3F9] pt-3.5">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F1F3F9] pt-3">
           <Badge
             variant={AVAILABILITY_BADGE_VARIANT[laptop.availability]}
             size="sm"

@@ -36,7 +36,7 @@ export default async function AdminLaptopPreviewPage({
     notFound();
   }
 
-  const { laptop, photos, stock } = detail;
+  const { laptop, photos } = detail;
   const specGroups = buildSpecGroups({
     processor: laptop.processor,
     generation: extractGenerationFromExtraSpecs(laptop.extra_specs),
@@ -116,27 +116,6 @@ export default async function AdminLaptopPreviewPage({
             </p>
           ) : null}
 
-          {stock.length > 0 ? (
-            <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-              <p className="text-xs font-semibold tracking-wider text-ink uppercase">
-                Branch availability (preview)
-              </p>
-              <ul className="mt-2.5 flex flex-col gap-2 text-sm">
-                {stock.map((s) => (
-                  <li key={s.branchId} className="flex items-center justify-between">
-                    <span className="text-ink">{s.branchName}</span>
-                    <Badge
-                      variant={s.quantity > 0 ? "accent" : "danger"}
-                      size="sm"
-                      dot
-                    >
-                      {s.quantity > 0 ? "In stock" : "Out of stock"}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
         </div>
       </div>
 

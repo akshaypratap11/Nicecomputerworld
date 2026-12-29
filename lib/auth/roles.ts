@@ -54,7 +54,6 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { label: "Overview", href: "/admin", resource: "dashboard" },
   { label: "Leads", href: "/admin/leads", resource: "leads" },
   { label: "Customers", href: "/admin/customers", resource: "customers" },
-  { label: "Stock", href: "/admin/stock", resource: "stock" },
   { label: "Laptops", href: "/admin/laptops", resource: "laptops" },
   { label: "Computers", href: "/admin/products?category=desktop_pc", resource: "laptops" },
   { label: "LED Products", href: "/admin/products?category=led_tv", resource: "laptops" },

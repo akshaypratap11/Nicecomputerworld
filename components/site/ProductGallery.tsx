@@ -262,7 +262,7 @@ export function ProductGallery({ photos, altBase }: ProductGalleryProps) {
                     alt=""
                     fill
                     sizes="80px"
-                    className="object-cover"
+                    className="object-contain p-1"
                   />
                 </button>
               );
